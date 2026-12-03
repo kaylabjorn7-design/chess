@@ -151,7 +151,6 @@ public class ChessPiece {
                     new ChessPosition(row, col + 1),
                     new ChessPosition(row, col - 1)
             );
-
             addKnightAndKingMoves(board, myPosition, kingMoves, movesPossible);
         }
 
@@ -166,7 +165,6 @@ public class ChessPiece {
                     new ChessPosition(row - 1, col + 2),
                     new ChessPosition(row - 1, col - 2)
             );
-
             addKnightAndKingMoves(board, myPosition, knightMoves, movesPossible);
         }
 
@@ -190,12 +188,9 @@ public class ChessPiece {
 
     private void addPawnMove(ChessBoard board, ChessPosition myPosition, int row, int col, List<ChessMove> movesPossible) {
         if (board.getPiece(myPosition).getPieceType() == PieceType.PAWN) {
-            //White
-            //forward 1
             if (getTeamColor() == WHITE) {
                 whitePawnExtracted(board, myPosition, row, col, movesPossible);
             }
-            //Black
             if (getTeamColor() == BLACK) {
                 blackPawnExtracted(board, myPosition, row, col, movesPossible);
             }
