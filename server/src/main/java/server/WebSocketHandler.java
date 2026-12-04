@@ -38,16 +38,18 @@ public class WebSocketHandler {
         switch(command.getCommandType()) {
             case CONNECT -> connectHandler(ctx, command);
             case MAKE_MOVE -> {}
-            case LEAVE -> {}
             case RESIGN -> {}
+            case LEAVE -> {leaveHandler()}
         }
     }
+
 
     public void connectHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException {
         AuthData authData = authDAO.findAuth(command.getAuthToken());
         if (authData == null) {
             //send error message
             System.out.println("Invalid auth token");
+            return;
         }
         int gameID = command.getGameID();
         GameData gameData = gameDAO.getGame(gameID);
@@ -65,5 +67,60 @@ public class WebSocketHandler {
 
 
         //notify other participants
+    }
+
+    private void leaveHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException {
+        AuthData authData = authDAO.findAuth(command.getAuthToken());
+        if (authData == null) {
+            //send error message
+            System.out.println("Invalid auth token");
+            return;
+        }
+        int gameID = command.getGameID();
+        GameData gameData = gameDAO.getGame(gameID);
+        if (gameData == null) {
+            //send error message
+            return;
+        }
+
+        GameData newGameData = null;
+        if (authData.username().equals(gameData.whiteUsername())) {
+            newGameData = new GameData(
+                    gameData.gameID(),
+                    null,
+                    gameData.blackUsername(),
+                    gameData.gameName(),
+                    gameData.game());
+        }
+        else if (authData.username().equals(gameData.blackUsername())) {
+            newGameData = new GameData(
+                    gameData.gameID(),
+                    gameData.whiteUsername(),
+                    null,
+                    gameData.gameName(),
+                    gameData.game());
+        }
+
+        List<Connection> connections = gameConnections.get(command.getGameID());
+
+        if (connections == null) {
+            return;
+        }
+
+        boolean connectionExists = connections.stream().anyMatch(
+                connection -> connection.session() == ctx.session &&
+                        authData.username().equals(connection.username())
+        );
+
+        if (!connectionExists) {
+            return;
+        }
+        if (newGameData != null) {
+            gameDAO.updateGame(newGameData);
+        }
+        connections.removeIf(
+                connection -> connection.session() == ctx.session &&
+                        authData.username().equals(connection.username())
+        );
     }
 }

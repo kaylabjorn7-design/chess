@@ -7,6 +7,7 @@ import jakarta.websocket.Session;
 import jakarta.websocket.WebSocketContainer;
 import websocket.commands.UserGameCommand;
 
+import java.io.IOException;
 import java.net.URI;
 
 public class WebSocketCommunicator {
@@ -28,6 +29,13 @@ public class WebSocketCommunicator {
         session = container.connectToServer(new TestEndpoint(observer), uri);
 
         UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
+        Gson gson = new Gson();
+        String json = gson.toJson(userGameCommand);
+        session.getBasicRemote().sendText(json);
+    }
+
+    public void leave(String authToken, int gameID) throws IOException {
+        UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
         Gson gson = new Gson();
         String json = gson.toJson(userGameCommand);
         session.getBasicRemote().sendText(json);

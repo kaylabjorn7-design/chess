@@ -334,7 +334,7 @@ public class ChessClient implements ServerMessageObserver {
 
     private void redrawBoard() {
         if (board == null) {
-            System.out.println("Board not available yet. Please try again.");
+            System.out.println("Board not available yet. Please try again");
             return;
         }
         renderer.drawBoard(board, perspective);
@@ -344,8 +344,20 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private void leaveGame() {
+        try {
+            communicator.leave(authToken, currentGameID);
+        } catch (IOException e) {
+            System.out.println("Unable to leave the game. Please try again");
+            return;
+        }
+        //confirm server processed request
+        //close websocket connection
+        System.out.println("Left game successfully!");
+        currentGameID = null;
         observing = false;
         board = null;
+        System.out.println("Left game successfully!");
+        System.out.println();
     }
 
     private void logout() {
