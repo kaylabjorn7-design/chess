@@ -340,10 +340,48 @@ public class ChessClient implements ServerMessageObserver {
 
         ChessMove move = new ChessMove(startPosition, endPosition, null);
 
+        if (board == null) {
+            System.out.println("Board not available yet. Please try again");
+            return;
+        }
+
+        ChessPiece myPiece = board.getPiece(startPosition);
+        if (myPiece != null && myPiece.getPieceType() == ChessPiece.PieceType.PAWN) {
+            if (myPiece.getTeamColor() == ChessGame.TeamColor.WHITE &&
+                endPosition.getRow() == 8) {
+                move = promote(startPosition, endPosition);
+            }
+            else if (myPiece.getTeamColor() == ChessGame.TeamColor.BLACK &&
+                    endPosition.getRow() == 1) {
+                move = promote(startPosition, endPosition);
+            }
+        }
+
+        if (move == null) {
+            return;
+        }
+
         try {
             communicator.makeMove(authToken, currentGameID, move);
         } catch (IOException e) {
             System.out.println("Unable to send move. Please try again");
+        }
+    }
+
+    private ChessMove promote(ChessPosition startPosition, ChessPosition endPosition) {
+        System.out.print("Promote to (queen/rook/bishop/knight) - ");
+        String response = scanner.nextLine().trim().toUpperCase();
+        try {
+            ChessPiece.PieceType promotionPiece = ChessPiece.PieceType.valueOf(response);
+            if (promotionPiece == ChessPiece.PieceType.KING ||
+                    promotionPiece == ChessPiece.PieceType.PAWN) {
+                System.out.println("Invalid promotion piece. Please choose queen, rook, bishop, or knight.");
+                return null;
+            }
+            return new ChessMove(startPosition, endPosition, promotionPiece);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Invalid promotion piece. Please choose queen, rook, bishop, or knight");
+            return null;
         }
     }
 
