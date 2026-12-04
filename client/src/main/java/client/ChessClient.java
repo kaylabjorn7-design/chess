@@ -18,9 +18,12 @@ public class ChessClient {
     private List<GameSummary> gameList = new ArrayList<>();
     ChessBoardRenderer renderer = new ChessBoardRenderer();
 
+    private final WebSocketCommunicator communicator;
+
     public ChessClient(int port) {
         facade = new ServerFacade(port);
         scanner = new Scanner(System.in);
+        communicator = new WebSocketCommunicator(port);
     }
 
     public void run() {
@@ -206,10 +209,14 @@ public class ChessClient {
             facade.joinGame(request, authToken);
             System.out.println();
             System.out.println("Joined " + selectedGame.gameName() + " as " + selectedColor + "!");
+            communicator.connect(authToken, request.gameID());
             createBoard(selectedColor);
         }
         catch(IOException e) {
             System.out.println("Failed to join game. Please try again");
+            System.out.println();
+        } catch (Exception e) {
+            System.out.println("Unable to connect to the game. Please try again");
             System.out.println();
         }
     }
@@ -219,7 +226,14 @@ public class ChessClient {
         if (selectedGame == null) {
             return;
         }
-
+        try {
+            communicator.connect(authToken, selectedGame.gameID());
+        }
+        catch (Exception e) {
+            System.out.println("Unable to connect to the game. Please try again");
+            System.out.println();
+            return;
+        }
         System.out.println();
         System.out.println("Observing " + selectedGame.gameName() + "!");
         createBoard("white");

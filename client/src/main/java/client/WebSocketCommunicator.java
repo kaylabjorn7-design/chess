@@ -1,26 +1,32 @@
 package client;
 
+import com.google.gson.Gson;
 import jakarta.websocket.ContainerProvider;
 import jakarta.websocket.Session;
 import jakarta.websocket.WebSocketContainer;
+import websocket.commands.UserGameCommand;
 
 import java.net.URI;
 
 public class WebSocketCommunicator {
-    public void connect() throws Exception {
-        WebSocketContainer container = ContainerProvider.getWebSocketContainer();
 
-        URI uri = URI.create("ws://localhost:8080/ws");
+    private final String serverUrl;
+    private Session session;
 
-        Session session = container.connectToServer(TestEndpoint.class, uri);
-
-        session.getBasicRemote().sendText("Hello Server!");
+    public WebSocketCommunicator(int portNumber) {
+        serverUrl = "ws://localhost:" + portNumber + "/ws";
     }
 
-    public static void main(String[] args) throws Exception {
-        WebSocketCommunicator communicator = new WebSocketCommunicator();
-        communicator.connect();
+    public void connect(String authToken, int gameID) throws Exception {
+        WebSocketContainer container = ContainerProvider.getWebSocketContainer();
 
-        Thread.sleep(3000);
+        URI uri = URI.create(serverUrl);
+
+        session = container.connectToServer(TestEndpoint.class, uri);
+
+        UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
+        Gson gson = new Gson();
+        String json = gson.toJson(userGameCommand);
+        session.getBasicRemote().sendText(json);
     }
 }
