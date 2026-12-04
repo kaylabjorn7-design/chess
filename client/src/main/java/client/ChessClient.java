@@ -342,6 +342,24 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private void resign() {
+        System.out.println("Are you sure you would like to resign? (yes/no)");
+        String response = scanner.nextLine();
+        if (response.equalsIgnoreCase("no")) {
+            System.out.println();
+            return;
+        }
+        else if (response.equalsIgnoreCase("yes")) {
+            try {
+                communicator.resign(authToken, currentGameID);
+            } catch (IOException e) {
+                System.out.println("Unable to resign. Please try again");
+                return;
+            }
+        }
+        else {
+            System.out.println("Please enter a valid response");
+            System.out.println();
+        }
     }
 
     private void leaveGame() {

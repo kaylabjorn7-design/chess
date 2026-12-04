@@ -44,7 +44,7 @@ public class WebSocketHandler {
         switch(command.getCommandType()) {
             case CONNECT -> connectHandler(ctx, command);
             case MAKE_MOVE -> {}
-            case RESIGN -> {}
+            case RESIGN -> resignHandler(ctx, command);
             case LEAVE -> leaveHandler(ctx, command);
         }
     }
@@ -80,6 +80,53 @@ public class WebSocketHandler {
 
 
         //notify other participants
+    }
+
+    private void resignHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException, IOException {
+        AuthData authData = authDAO.findAuth(command.getAuthToken());
+        if (authData == null) {
+            //send error message
+            System.out.println("Invalid auth token");
+            return;
+        }
+
+        if (command.getGameID() == null) {
+            System.out.println("Invalid game ID");
+            return;
+        }
+        int gameID = command.getGameID();
+        GameData gameData = gameDAO.getGame(gameID);
+        if (gameData == null) {
+            //send error message
+            return;
+        }
+
+        boolean isPlayer = authData.username().equals(gameData.whiteUsername()) ||
+                authData.username().equals(gameData.blackUsername());
+
+        if (isPlayer && !gameData.game().isOver()) {
+            List<Connection> connections = gameConnections.get(command.getGameID());
+            if (connections == null) {
+                return;
+            }
+            boolean connectionExists = connections.stream().anyMatch(
+                    connection -> connection.session() == ctx.session &&
+                            authData.username().equals(connection.username())
+            );
+            if (!connectionExists) {
+                return;
+            }
+            gameData.game().setGameOver(true);
+            gameDAO.updateGame(gameData);
+            NotificationMessage resignMessage = new NotificationMessage(authData.username() + " resigned from the game");
+            String json = new Gson().toJson(resignMessage);
+
+            for (Connection connection : connections) {
+                if (connection.session().isOpen()) {
+                    connection.session().getRemote().sendString(json);
+                }
+            }
+        }
     }
 
     private void leaveHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException, IOException {

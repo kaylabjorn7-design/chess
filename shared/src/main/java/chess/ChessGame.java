@@ -2,7 +2,6 @@ package chess;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,6 +14,8 @@ public class ChessGame {
 
     ChessBoard currentBoard;
     TeamColor currentTurn;
+
+    private boolean gameOver = false;
 
     public ChessGame() {
         currentBoard = new ChessBoard();
@@ -34,6 +35,14 @@ public class ChessGame {
     @Override
     public int hashCode() {
         return Objects.hash(currentBoard, currentTurn);
+    }
+
+    public boolean isOver() {
+        return gameOver;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
     }
 
     /**

@@ -43,6 +43,14 @@ public class WebSocketCommunicator {
         session.getBasicRemote().sendText(json);
     }
 
+    public void resign(String authToken, int gameID) throws IOException {
+        UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
+        Gson gson = new Gson();
+        String json = gson.toJson(userGameCommand);
+        System.out.println("WebSocket open: " + session.isOpen());
+        session.getBasicRemote().sendText(json);
+    }
+
     public void disconnect() throws IOException {
         if (session != null && session.isOpen()) {
             session.close();
