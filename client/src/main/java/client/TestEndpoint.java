@@ -23,11 +23,6 @@ public class TestEndpoint {
         this.observer = observer;
     }
 
-    @OnOpen
-    public void onOpen(Session session) {
-        System.out.println("Connected to WebSocket server!");
-    }
-
     @OnMessage
     public void onMessage(String message) {
         ServerMessage serverMessage = new Gson().fromJson(message, ServerMessage.class);

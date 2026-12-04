@@ -8,15 +8,3 @@ public class ClientMain {
         client.run();
     }
 }
-
-//Alice
-//password
-
-//Jeremy
-//iloveyou
-
-//Kayla
-//password
-
-//Donkey
-//kong

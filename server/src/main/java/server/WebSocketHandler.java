@@ -2,6 +2,7 @@ package server;
 
 import chess.ChessGame;
 import chess.ChessMove;
+import chess.ChessPosition;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.DataAccessException;
@@ -119,6 +120,11 @@ public class WebSocketHandler {
             return;
         }
 
+        if (gameData.game().isOver()) {
+            sendError(ctx, "Game is already over");
+            return;
+        }
+
         ChessMove move = command.getMove();
 
         if (move == null) {
@@ -139,11 +145,6 @@ public class WebSocketHandler {
 
         if (!correctPlayer) {
             sendError(ctx, "Not your turn");
-            return;
-        }
-
-        if (gameData.game().isOver()) {
-            sendError(ctx, "Game is already over");
             return;
         }
 
@@ -195,7 +196,14 @@ public class WebSocketHandler {
                 }
             }
         }
-        broadcastNotificaton(authData.username() + " moved " + move, connections, ctx);
+        broadcastNotificaton(authData.username() + " moved " +
+                formatPosition(move.getStartPosition()) + " to " +
+                formatPosition(move.getEndPosition()), connections, ctx);
+    }
+
+    private String formatPosition(ChessPosition position) {
+        char col = (char) ('a' + position.getColumn() - 1);
+        return "" + col + position.getRow();
     }
 
     private static String getGameStatus(GameData gameData, ChessGame.TeamColor nextTurn, AuthData authData) {

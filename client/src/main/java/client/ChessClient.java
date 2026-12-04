@@ -10,6 +10,9 @@ import websocket.messages.ServerMessage;
 import java.io.IOException;
 import java.util.*;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 public class ChessClient implements ServerMessageObserver {
     private final ServerFacade facade;
     Scanner scanner;
@@ -25,6 +28,9 @@ public class ChessClient implements ServerMessageObserver {
     ChessBoardRenderer renderer = new ChessBoardRenderer();
 
     private final WebSocketCommunicator communicator;
+
+    private volatile CountDownLatch boardLoaded;
+    private volatile CountDownLatch moveResponse;
 
     public ChessClient(int port) {
         facade = new ServerFacade(port);
@@ -245,9 +251,16 @@ public class ChessClient implements ServerMessageObserver {
             facade.joinGame(request, authToken);
             System.out.println();
             perspective = ChessGame.TeamColor.valueOf(selectedColor.toUpperCase());
+
+            boardLoaded = new CountDownLatch(1);
+
             communicator.connect(authToken, request.gameID());
             System.out.println("Joined " + selectedGame.gameName() + " as " + selectedColor + "!");
             currentGameID = selectedGame.gameID();
+
+            if (!boardLoaded.await(3, TimeUnit.SECONDS)) {
+                System.out.println("Waiting for the game board...");
+            }
         }
         catch(IOException e) {
             System.out.println("Failed to join game. Please try again");
@@ -265,6 +278,8 @@ public class ChessClient implements ServerMessageObserver {
         }
         perspective = ChessGame.TeamColor.WHITE;
         try {
+            boardLoaded = new CountDownLatch(1);
+
             communicator.connect(authToken, selectedGame.gameID());
             currentGameID = selectedGame.gameID();
             observing = true;
@@ -276,6 +291,15 @@ public class ChessClient implements ServerMessageObserver {
         }
         System.out.println();
         System.out.println("Observing " + selectedGame.gameName() + "!");
+
+        try {
+            if (!boardLoaded.await(3, TimeUnit.SECONDS)) {
+                System.out.println("Waiting for the game board...");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Interrupted while waiting for the board.");
+        }
     }
 
     private GameSummary selectGame() {
@@ -327,7 +351,7 @@ public class ChessClient implements ServerMessageObserver {
         ChessPosition endPosition = positionConversions(endPos);
 
         if (startPosition == null || endPosition == null) {
-            System.out.print("Invalid position. Please enter a square between a1 and h8");
+            System.out.println("Invalid position. Please enter a square between a1 and h8");
             return;
         }
 
@@ -355,9 +379,20 @@ public class ChessClient implements ServerMessageObserver {
         }
 
         try {
+            moveResponse = new CountDownLatch(1);
             communicator.makeMove(authToken, currentGameID, move);
         } catch (IOException e) {
             System.out.println("Unable to send move. Please try again");
+            return;
+        }
+
+        try {
+            if (!moveResponse.await(3, TimeUnit.SECONDS)) {
+                System.out.println("Waiting for opponent...");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.out.println("Interrupted while waiting for move response.");
         }
     }
 
@@ -494,16 +529,38 @@ public class ChessClient implements ServerMessageObserver {
 
             currentGame = loadMessage.getGame().game();
 
+            if (boardLoaded == null) {
+                System.out.println();
+            }
             System.out.println();
             renderer.drawBoard(board, perspective);
+
+            CountDownLatch latch = boardLoaded;
+            if (latch != null) {
+                latch.countDown();
+            }
         }
         else if (message instanceof NotificationMessage notificationMessage) {
+            System.out.println();
             System.out.println(notificationMessage.getMessage());
             System.out.println();
+            System.out.print("Chess [" + username + "] > ");
+
+            CountDownLatch latch = moveResponse;
+            if (latch != null) {
+                latch.countDown();
+            }
         }
         else if (message instanceof ErrorMessage errorMessage) {
+            System.out.println();
             System.out.println("Error: " + errorMessage.getErrorMessage());
             System.out.println();
+            //System.out.print("Chess [" + username + "] > ");
+
+            CountDownLatch latch = moveResponse;
+            if (latch != null) {
+                latch.countDown();
+            }
         }
     }
 }
