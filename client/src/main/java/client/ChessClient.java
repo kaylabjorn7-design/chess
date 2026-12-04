@@ -2,6 +2,7 @@ package client;
 
 import chess.*;
 import dto.*;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
@@ -506,8 +507,12 @@ public class ChessClient implements ServerMessageObserver {
             System.out.println();
             renderer.drawBoard(board, perspective);
         }
-        if (message instanceof NotificationMessage notificationMessage) {
+        else if (message instanceof NotificationMessage notificationMessage) {
             System.out.println(notificationMessage.getMessage());
+            System.out.println();
+        }
+        else if (message instanceof ErrorMessage errorMessage) {
+            System.out.println("Error: " + errorMessage.getErrorMessage());
             System.out.println();
         }
     }

@@ -41,7 +41,6 @@ public class WebSocketCommunicator {
         MakeMoveCommand makeMoveCommand = new MakeMoveCommand(authToken, gameID, move);
         Gson gson = new Gson();
         String json = gson.toJson(makeMoveCommand);
-        System.out.println("WebSocket open: " + session.isOpen());
         session.getBasicRemote().sendText(json);
     }
 
@@ -49,7 +48,6 @@ public class WebSocketCommunicator {
         UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
         Gson gson = new Gson();
         String json = gson.toJson(userGameCommand);
-        System.out.println("WebSocket open: " + session.isOpen());
         session.getBasicRemote().sendText(json);
     }
 
@@ -57,7 +55,6 @@ public class WebSocketCommunicator {
         UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID);
         Gson gson = new Gson();
         String json = gson.toJson(userGameCommand);
-        System.out.println("WebSocket open: " + session.isOpen());
         session.getBasicRemote().sendText(json);
     }
 
