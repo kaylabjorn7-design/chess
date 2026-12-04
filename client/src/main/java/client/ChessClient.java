@@ -3,13 +3,14 @@ package client;
 import chess.ChessBoard;
 import chess.ChessGame;
 import dto.*;
+import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
     private final ServerFacade facade;
     Scanner scanner;
     private boolean running = true;
@@ -23,7 +24,7 @@ public class ChessClient {
     public ChessClient(int port) {
         facade = new ServerFacade(port);
         scanner = new Scanner(System.in);
-        communicator = new WebSocketCommunicator(port);
+        communicator = new WebSocketCommunicator(port, this);
     }
 
     public void run() {
@@ -294,5 +295,10 @@ public class ChessClient {
     private void unknownCommand() {
         System.out.println("Command not recognized. Type 'help' to see available commands");
         System.out.println();
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+        System.out.println("Received server message: " + message.getServerMessageType());
     }
 }

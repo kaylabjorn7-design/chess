@@ -1,6 +1,7 @@
 package client;
 
 import com.google.gson.Gson;
+import jakarta.websocket.ClientEndpointConfig;
 import jakarta.websocket.ContainerProvider;
 import jakarta.websocket.Session;
 import jakarta.websocket.WebSocketContainer;
@@ -12,9 +13,11 @@ public class WebSocketCommunicator {
 
     private final String serverUrl;
     private Session session;
+    private final ServerMessageObserver observer;
 
-    public WebSocketCommunicator(int portNumber) {
+    public WebSocketCommunicator(int portNumber, ServerMessageObserver observer) {
         serverUrl = "ws://localhost:" + portNumber + "/ws";
+        this.observer = observer;
     }
 
     public void connect(String authToken, int gameID) throws Exception {
@@ -22,7 +25,7 @@ public class WebSocketCommunicator {
 
         URI uri = URI.create(serverUrl);
 
-        session = container.connectToServer(TestEndpoint.class, uri);
+        session = container.connectToServer(new TestEndpoint(observer), uri);
 
         UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
         Gson gson = new Gson();
