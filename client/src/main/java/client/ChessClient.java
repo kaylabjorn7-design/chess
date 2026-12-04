@@ -1,19 +1,13 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessMove;
-import chess.ChessPosition;
+import chess.*;
 import dto.*;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
-import java.util.Scanner;
+import java.util.*;
 
 public class ChessClient implements ServerMessageObserver {
     private final ServerFacade facade;
@@ -26,6 +20,7 @@ public class ChessClient implements ServerMessageObserver {
     private ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
     private List<GameSummary> gameList = new ArrayList<>();
     private ChessBoard board;
+    private ChessGame currentGame;
     ChessBoardRenderer renderer = new ChessBoardRenderer();
 
     private final WebSocketCommunicator communicator;
@@ -373,6 +368,22 @@ public class ChessClient implements ServerMessageObserver {
 
     private void highlightLegalMoves() {
         //change the color of every chessmove spot in the list of valid moves from chesspiece :)
+        System.out.print("Select a square to see possible moves - ");
+        String startPos = scanner.nextLine();
+        ChessPosition startPosition = positionConversions(startPos);
+
+        if (startPosition == null || board == null || board.getPiece(startPosition) == null) {
+            System.out.println("Invalid square. No piece was chosen");
+            return;
+        }
+        Set<ChessPosition> highlights = new HashSet<>();
+        Collection<ChessMove> legalMoves = currentGame.validMoves(startPosition);
+        for (ChessMove move : legalMoves) {
+            ChessPosition endPosition = move.getEndPosition();
+            highlights.add(endPosition);
+        }
+
+        renderer.drawBoard(board, perspective, highlights);
     }
 
     private void redrawBoard() {
@@ -451,6 +462,8 @@ public class ChessClient implements ServerMessageObserver {
     public void notify(ServerMessage message) {
         if (message instanceof LoadGameMessage loadMessage) {
             board = loadMessage.getGame().game().getBoard();
+
+            currentGame = loadMessage.getGame().game();
 
             System.out.println();
             renderer.drawBoard(board, perspective);

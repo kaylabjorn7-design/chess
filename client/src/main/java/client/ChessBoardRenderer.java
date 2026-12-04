@@ -5,6 +5,8 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 
+import java.util.Set;
+
 public class ChessBoardRenderer {
     private ChessBoard board;
     private ChessGame.TeamColor perspective;
@@ -15,12 +17,18 @@ public class ChessBoardRenderer {
     private static final String WHITE_PIECE = "\u001B[38;2;231;235;240m";
     private static final String BLACK_PIECE = "\u001B[38;2;23;27;33m";
 
+    private static final String HIGHLIGHT_SQUARE = "\u001B[48;2;142;185;166m";
+
     int rowStart;
     int rowStep;
     int colStart;
     int colStep;
 
     public void drawBoard(ChessBoard board, ChessGame.TeamColor perspective) {
+        drawBoard(board, perspective, Set.of());
+    }
+
+    public void drawBoard(ChessBoard board, ChessGame.TeamColor perspective, Set<ChessPosition> highlights) {
         if (perspective == ChessGame.TeamColor.WHITE) {
             rowStart = 8;
             rowStep = -1;
@@ -39,7 +47,10 @@ public class ChessBoardRenderer {
             System.out.print(row + " ");
             for (int j = 0; j < 8; j++) {
                 int col = colStart + j * colStep;
-                if ((row + col) % 2 == 1) {
+                if (highlights.contains(new ChessPosition(row, col))) {
+                    System.out.print(HIGHLIGHT_SQUARE);
+                }
+                else if ((row + col) % 2 == 1) {
                     System.out.print(LIGHT_SQUARE);
                 }
                 else {
