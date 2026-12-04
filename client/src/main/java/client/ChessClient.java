@@ -2,6 +2,8 @@ package client;
 
 import chess.ChessBoard;
 import chess.ChessGame;
+import chess.ChessMove;
+import chess.ChessPosition;
 import dto.*;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
@@ -328,9 +330,49 @@ public class ChessClient implements ServerMessageObserver {
     }
 
     private void makeMove() {
+        System.out.print("Starting position: ");
+        String startPos = scanner.nextLine();
+        System.out.print("Ending position: ");
+        String endPos = scanner.nextLine();
+
+        ChessPosition startPosition = positionConversions(startPos);
+        ChessPosition endPosition = positionConversions(endPos);
+
+        if (startPosition == null || endPosition == null) {
+            System.out.print("Invalid position. Please enter a square between a1 and h8");
+            return;
+        }
+
+        ChessMove move = new ChessMove(startPosition, endPosition, null);
+
+        try {
+            communicator.makeMove(authToken, currentGameID, move);
+        } catch (IOException e) {
+            System.out.println("Unable to send move. Please try again");
+        }
+    }
+
+    private ChessPosition positionConversions(String pos) {
+        pos = pos.trim().toLowerCase();
+        if (pos.length() != 2) {
+            return null;
+        }
+
+        char letter = pos.charAt(0);
+        char number = pos.charAt(1);
+
+        int row = number - '0';
+        int col = letter - 'a' + 1;
+
+        if (row < 1 || row > 8 || col < 1 || col > 8) {
+            return null;
+        }
+
+        return new ChessPosition(row, col);
     }
 
     private void highlightLegalMoves() {
+        //change the color of every chessmove spot in the list of valid moves from chesspiece :)
     }
 
     private void redrawBoard() {
@@ -374,7 +416,7 @@ public class ChessClient implements ServerMessageObserver {
         currentGameID = null;
         observing = false;
         board = null;
-        System.out.println("Left game successfully!");
+        System.out.println("Left the game successfully!");
         System.out.println();
     }
 
