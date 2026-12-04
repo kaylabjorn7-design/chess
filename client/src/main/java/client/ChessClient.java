@@ -3,11 +3,13 @@ package client;
 import chess.ChessBoard;
 import chess.ChessGame;
 import dto.*;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 
 public class ChessClient implements ServerMessageObserver {
@@ -16,7 +18,11 @@ public class ChessClient implements ServerMessageObserver {
     private boolean running = true;
     private String username = null;
     private String authToken = null;
+    private Integer currentGameID = null;
+    private boolean observing = false;
+    private ChessGame.TeamColor perspective = ChessGame.TeamColor.WHITE;
     private List<GameSummary> gameList = new ArrayList<>();
+    private ChessBoard board;
     ChessBoardRenderer renderer = new ChessBoardRenderer();
 
     private final WebSocketCommunicator communicator;
@@ -34,15 +40,20 @@ public class ChessClient implements ServerMessageObserver {
         System.out.println();
 
         while (running) {
-            if (authToken != null) {
-                System.out.print("Chess [" + username + "] > ");
-                String command = scanner.nextLine();
-                handlePostLoginCommand(command);
-            }
-            else {
+            if (authToken == null) {
                 System.out.print("Chess > ");
                 String command = scanner.nextLine();
                 handlePreLoginCommand(command);
+            }
+            else if (currentGameID != null) {
+                System.out.print("Chess [" + username + "] > ");
+                String command = scanner.nextLine();
+                handleGameplayCommand(command);
+            }
+            else {
+                System.out.print("Chess [" + username + "] > ");
+                String command = scanner.nextLine();
+                handlePostLoginCommand(command);
             }
         }
     }
@@ -65,6 +76,31 @@ public class ChessClient implements ServerMessageObserver {
             case "play game" -> joinGame();
             case "observe game" -> observeGame();
             case "logout" -> logout();
+            case "quit", "exit" -> quit();
+            default -> unknownCommand();
+        }
+    }
+
+    private void handleGameplayCommand(String command) {
+        switch (command.trim().toLowerCase()) {
+            case "help" -> gameplayHelp();
+            case "make move" -> {
+                if (!observing) {
+                    makeMove();
+                } else {
+                    System.out.println("Observers cannot make moves.");
+                }
+            }
+            case "highlight legal moves" -> highlightLegalMoves();
+            case "redraw" -> redrawBoard();
+            case "resign" -> {
+                if (!observing) {
+                    resign();
+                } else {
+                    System.out.println("Observers cannot resign.");
+                }
+            }
+            case "leave" -> leaveGame();
             case "quit", "exit" -> quit();
             default -> unknownCommand();
         }
@@ -209,9 +245,10 @@ public class ChessClient implements ServerMessageObserver {
         try {
             facade.joinGame(request, authToken);
             System.out.println();
-            System.out.println("Joined " + selectedGame.gameName() + " as " + selectedColor + "!");
+            perspective = ChessGame.TeamColor.valueOf(selectedColor.toUpperCase());
             communicator.connect(authToken, request.gameID());
-            createBoard(selectedColor);
+            System.out.println("Joined " + selectedGame.gameName() + " as " + selectedColor + "!");
+            currentGameID = selectedGame.gameID();
         }
         catch(IOException e) {
             System.out.println("Failed to join game. Please try again");
@@ -227,8 +264,11 @@ public class ChessClient implements ServerMessageObserver {
         if (selectedGame == null) {
             return;
         }
+        perspective = ChessGame.TeamColor.WHITE;
         try {
             communicator.connect(authToken, selectedGame.gameID());
+            currentGameID = selectedGame.gameID();
+            observing = true;
         }
         catch (Exception e) {
             System.out.println("Unable to connect to the game. Please try again");
@@ -237,7 +277,6 @@ public class ChessClient implements ServerMessageObserver {
         }
         System.out.println();
         System.out.println("Observing " + selectedGame.gameName() + "!");
-        createBoard("white");
     }
 
     private void createBoard(String perspectiveColor) {
@@ -270,6 +309,45 @@ public class ChessClient implements ServerMessageObserver {
         return null;
     }
 
+    private void gameplayHelp() {
+        System.out.println();
+        System.out.println("Available Commands:");
+        System.out.println("help                   - Show available commands");
+        if (!observing) {
+            System.out.println("make move              - move a chess piece");
+        }
+        System.out.println("highlight legal moves  - highlight all legal moves for a selected piece");
+        System.out.println("redraw                 - display the current chessboard");
+        if (!observing) {
+            System.out.println("resign                 - Forfeit the current game");
+        }
+        System.out.println("leave                  - Leave the game and return to main menu");
+        System.out.println("quit                   - Exit the program");
+        System.out.println();
+    }
+
+    private void makeMove() {
+    }
+
+    private void highlightLegalMoves() {
+    }
+
+    private void redrawBoard() {
+        if (board == null) {
+            System.out.println("Board not available yet. Please try again.");
+            return;
+        }
+        renderer.drawBoard(board, perspective);
+    }
+
+    private void resign() {
+    }
+
+    private void leaveGame() {
+        observing = false;
+        board = null;
+    }
+
     private void logout() {
         try {
             facade.logout(authToken);
@@ -299,6 +377,9 @@ public class ChessClient implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
-        System.out.println("Received server message: " + message.getServerMessageType());
+        if (message instanceof LoadGameMessage loadMessage) {
+            board = loadMessage.getGame().game().getBoard();
+            renderer.drawBoard(board, perspective);
+        }
     }
 }

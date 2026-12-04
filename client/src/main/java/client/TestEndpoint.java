@@ -6,6 +6,7 @@ import jakarta.websocket.OnMessage;
 import jakarta.websocket.OnOpen;
 import jakarta.websocket.Session;
 import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
 import websocket.messages.ServerMessage;
 
 @ClientEndpoint
@@ -25,6 +26,13 @@ public class TestEndpoint {
     @OnMessage
     public void onMessage(String message) {
         ServerMessage serverMessage = new Gson().fromJson(message, ServerMessage.class);
-        observer.notify(serverMessage);
+
+        if (serverMessage.getServerMessageType() == ServerMessage.ServerMessageType.LOAD_GAME) {
+            LoadGameMessage loadGameMessage = new Gson().fromJson(message, LoadGameMessage.class);
+            observer.notify(loadGameMessage);
+        }
+        else {
+            observer.notify(serverMessage);
+        }
     }
 }
