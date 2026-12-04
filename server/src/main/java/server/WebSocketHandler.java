@@ -4,13 +4,17 @@ import com.google.gson.Gson;
 import dataaccess.DataAccessException;
 import dataaccess.sql.SqlAuthDAO;
 import dataaccess.sql.SqlGameDAO;
+import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
 import io.javalin.websocket.WsMessageContext;
 import model.AuthData;
 import model.GameData;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 
+import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -29,9 +33,11 @@ public class WebSocketHandler {
 
     public void onConnect(WsConnectContext ctx) {
         System.out.println("WebSocket client connected!");
+        ctx.session.setIdleTimeout(Duration.ofMinutes(30));
+        System.out.println("Server timeout: " + ctx.session.getIdleTimeout());
     }
 
-    public void onMessage(WsMessageContext ctx) throws DataAccessException {
+    public void onMessage(WsMessageContext ctx) throws DataAccessException, IOException {
         UserGameCommand command = new Gson().fromJson(ctx.message(), UserGameCommand.class);
         System.out.println("Received: " + command.getCommandType());
 
@@ -39,10 +45,17 @@ public class WebSocketHandler {
             case CONNECT -> connectHandler(ctx, command);
             case MAKE_MOVE -> {}
             case RESIGN -> {}
-            case LEAVE -> {leaveHandler()}
+            case LEAVE -> leaveHandler(ctx, command);
         }
     }
 
+    public void onClose(WsCloseContext ctx) {
+        for (List<Connection> connections : gameConnections.values()) {
+            connections.removeIf(
+                    connection -> connection.session() == ctx.session
+            );
+        }
+    }
 
     public void connectHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException {
         AuthData authData = authDAO.findAuth(command.getAuthToken());
@@ -69,7 +82,7 @@ public class WebSocketHandler {
         //notify other participants
     }
 
-    private void leaveHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException {
+    private void leaveHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException, IOException {
         AuthData authData = authDAO.findAuth(command.getAuthToken());
         if (authData == null) {
             //send error message
@@ -122,5 +135,15 @@ public class WebSocketHandler {
                 connection -> connection.session() == ctx.session &&
                         authData.username().equals(connection.username())
         );
+
+        NotificationMessage leaveMessage = new NotificationMessage(authData.username() + " left the game");
+        String json = new Gson().toJson(leaveMessage);
+
+        for (Connection connection : connections) {
+            if (connection.session().isOpen()) {
+                connection.session().getRemote().sendString(json);
+            }
+        }
+
     }
 }

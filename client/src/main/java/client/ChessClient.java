@@ -4,6 +4,7 @@ import chess.ChessBoard;
 import chess.ChessGame;
 import dto.*;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.io.IOException;
@@ -352,7 +353,6 @@ public class ChessClient implements ServerMessageObserver {
         }
         //confirm server processed request
         //close websocket connection
-        System.out.println("Left game successfully!");
         currentGameID = null;
         observing = false;
         board = null;
@@ -391,7 +391,13 @@ public class ChessClient implements ServerMessageObserver {
     public void notify(ServerMessage message) {
         if (message instanceof LoadGameMessage loadMessage) {
             board = loadMessage.getGame().game().getBoard();
+
+            System.out.println();
             renderer.drawBoard(board, perspective);
+        }
+        if (message instanceof NotificationMessage notificationMessage) {
+            System.out.println(notificationMessage.getMessage());
+            System.out.println();
         }
     }
 }

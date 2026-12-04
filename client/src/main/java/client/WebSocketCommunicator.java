@@ -24,8 +24,9 @@ public class WebSocketCommunicator {
     public void connect(String authToken, int gameID) throws Exception {
         WebSocketContainer container = ContainerProvider.getWebSocketContainer();
 
-        URI uri = URI.create(serverUrl);
+        container.setDefaultMaxSessionIdleTimeout(30 * 60 * 1000L);
 
+        URI uri = URI.create(serverUrl);
         session = container.connectToServer(new TestEndpoint(observer), uri);
 
         UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT, authToken, gameID);
@@ -38,6 +39,13 @@ public class WebSocketCommunicator {
         UserGameCommand userGameCommand = new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID);
         Gson gson = new Gson();
         String json = gson.toJson(userGameCommand);
+        System.out.println("WebSocket open: " + session.isOpen());
         session.getBasicRemote().sendText(json);
+    }
+
+    public void disconnect() throws IOException {
+        if (session != null && session.isOpen()) {
+            session.close();
+        }
     }
 }

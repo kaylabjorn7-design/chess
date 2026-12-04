@@ -7,7 +7,11 @@ import jakarta.websocket.OnOpen;
 import jakarta.websocket.Session;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
+
+import jakarta.websocket.OnClose;
+import jakarta.websocket.CloseReason;
 
 @ClientEndpoint
 public class TestEndpoint {
@@ -31,8 +35,17 @@ public class TestEndpoint {
             LoadGameMessage loadGameMessage = new Gson().fromJson(message, LoadGameMessage.class);
             observer.notify(loadGameMessage);
         }
+        else if (serverMessage.getServerMessageType() == ServerMessage.ServerMessageType.NOTIFICATION) {
+            NotificationMessage notificationMessage = new Gson().fromJson(message, NotificationMessage.class);
+            observer.notify(notificationMessage);
+        }
         else {
             observer.notify(serverMessage);
         }
+    }
+
+    @OnClose
+    public void onClose(CloseReason reason) {
+        System.out.println("WebSocket closed: " + reason);
     }
 }
