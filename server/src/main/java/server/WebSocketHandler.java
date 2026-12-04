@@ -28,7 +28,7 @@ public class WebSocketHandler {
 
     private final SqlAuthDAO authDAO;
     private final SqlGameDAO gameDAO;
-    private Map<Integer, List<Connection>> gameConnections = new HashMap<>();
+    private Map<Integer, List<WebSocketConnection>> gameConnections = new HashMap<>();
 
     public WebSocketHandler(SqlAuthDAO authDAO, SqlGameDAO gameDAO) {
         this.authDAO = authDAO;
@@ -59,14 +59,14 @@ public class WebSocketHandler {
     }
 
     public void onClose(WsCloseContext ctx) {
-        for (List<Connection> connections : gameConnections.values()) {
+        for (List<WebSocketConnection> connections : gameConnections.values()) {
             connections.removeIf(
                     connection -> connection.session() == ctx.session
             );
         }
     }
 
-    public void connectHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException {
+    public void connectHandler(WsMessageContext ctx, UserGameCommand command) throws DataAccessException, IOException {
         AuthData authData = authDAO.findAuth(command.getAuthToken());
         if (authData == null) {
             //send error message
@@ -81,14 +81,29 @@ public class WebSocketHandler {
         }
 
         gameConnections.computeIfAbsent(gameID, id -> new ArrayList<>());
-        gameConnections.get(gameID).add(new Connection(authData.username(), ctx.session));
+        gameConnections.get(gameID).add(new WebSocketConnection(authData.username(), ctx.session));
 
         LoadGameMessage loadGameMessage = new LoadGameMessage(gameData);
         String json = new Gson().toJson(loadGameMessage);
         ctx.send(json);
 
+        String role = "observer";
 
-        //notify other participants
+        if (authData.username().equals(gameData.whiteUsername())) {
+            role = "white";
+        }
+        else if (authData.username().equals(gameData.blackUsername())) {
+            role = "black";
+        }
+
+        NotificationMessage joinMessage = new NotificationMessage(authData.username() + " joined the game as " + role);
+        String loadJson = new Gson().toJson(joinMessage);
+
+        for (WebSocketConnection connection : gameConnections.get(gameID)) {
+            if (connection.session().isOpen() && connection.session() != ctx.session) {
+                connection.session().getRemote().sendString(loadJson);
+            }
+        }
     }
 
     private void makeMoveHandler(WsMessageContext ctx, MakeMoveCommand command)
@@ -144,7 +159,7 @@ public class WebSocketHandler {
             return;
         }
 
-        List<Connection> connections = gameConnections.get(command.getGameID());
+        List<WebSocketConnection> connections = gameConnections.get(command.getGameID());
         if (connections == null) {
             return;
         }
@@ -172,7 +187,7 @@ public class WebSocketHandler {
         LoadGameMessage message = new LoadGameMessage(gameData);
         String json = new Gson().toJson(message);
 
-        for (Connection connection : connections) {
+        for (WebSocketConnection connection : connections) {
             if (connection.session().isOpen()) {
                 connection.session().getRemote().sendString(json);
             }
@@ -202,7 +217,7 @@ public class WebSocketHandler {
                 authData.username().equals(gameData.blackUsername());
 
         if (isPlayer && !gameData.game().isOver()) {
-            List<Connection> connections = gameConnections.get(command.getGameID());
+            List<WebSocketConnection> connections = gameConnections.get(command.getGameID());
             if (connections == null) {
                 return;
             }
@@ -219,7 +234,7 @@ public class WebSocketHandler {
             NotificationMessage resignMessage = new NotificationMessage(authData.username() + " resigned from the game");
             String json = new Gson().toJson(resignMessage);
 
-            for (Connection connection : connections) {
+            for (WebSocketConnection connection : connections) {
                 if (connection.session().isOpen()) {
                     connection.session().getRemote().sendString(json);
                 }
@@ -259,7 +274,7 @@ public class WebSocketHandler {
                     gameData.game());
         }
 
-        List<Connection> connections = gameConnections.get(command.getGameID());
+        List<WebSocketConnection> connections = gameConnections.get(command.getGameID());
 
         if (connections == null) {
             return;
@@ -284,7 +299,7 @@ public class WebSocketHandler {
         NotificationMessage leaveMessage = new NotificationMessage(authData.username() + " left the game");
         String json = new Gson().toJson(leaveMessage);
 
-        for (Connection connection : connections) {
+        for (WebSocketConnection connection : connections) {
             if (connection.session().isOpen()) {
                 connection.session().getRemote().sendString(json);
             }
