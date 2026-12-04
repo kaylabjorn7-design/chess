@@ -60,7 +60,11 @@ public class Server {
         javalin.put("/game", gamesHandler::handleJoinGame);
 
         //WebSocket gameplay
-        javalin.ws("/ws", ws -> {});
+        WebSocketHandler webSocketHandler = new WebSocketHandler();
+        javalin.ws("/ws", ws -> {
+            ws.onConnect(webSocketHandler::onConnect);
+            ws.onMessage(webSocketHandler::onMessage);
+        });
     }
 
     public int run(int desiredPort) {
