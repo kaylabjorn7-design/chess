@@ -57,10 +57,4 @@ public class WebSocketCommunicator {
         String json = gson.toJson(userGameCommand);
         session.getBasicRemote().sendText(json);
     }
-
-    public void disconnect() throws IOException {
-        if (session != null && session.isOpen()) {
-            session.close();
-        }
-    }
 }

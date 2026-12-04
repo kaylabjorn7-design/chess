@@ -97,14 +97,7 @@ public class WebSocketHandler {
             role = "black";
         }
 
-        NotificationMessage joinMessage = new NotificationMessage(authData.username() + " joined the game as " + role);
-        String loadJson = new Gson().toJson(joinMessage);
-
-        for (WebSocketConnection connection : gameConnections.get(gameID)) {
-            if (connection.session().isOpen() && connection.session() != ctx.session) {
-                connection.session().getRemote().sendString(loadJson);
-            }
-        }
+        broadcastNotificaton(authData.username() + " joined the game as " + role, gameConnections.get(gameID), ctx);
     }
 
     private void makeMoveHandler(WsMessageContext ctx, MakeMoveCommand command)
@@ -179,19 +172,7 @@ public class WebSocketHandler {
 
         ChessGame.TeamColor nextTurn = gameData.game().getTeamTurn();
 
-        String gameStatus = null;
-
-        if (gameData.game().isInCheckmate(nextTurn)) {
-            gameData.game().setGameOver(true);
-            gameStatus = "Checkmate! " + authData.username() + " wins!";
-        }
-        else if (gameData.game().isInStalemate(nextTurn)) {
-            gameData.game().setGameOver(true);
-            gameStatus = "Stalemate! Nobody wins!";
-        }
-        else if (gameData.game().isInCheck(nextTurn)) {
-            gameStatus = nextTurn.name() + " is in check!";
-        }
+        String gameStatus = getGameStatus(gameData, nextTurn, authData);
 
         gameDAO.updateGame(gameData);
 
@@ -214,7 +195,27 @@ public class WebSocketHandler {
                 }
             }
         }
-        NotificationMessage moveMessage = new NotificationMessage(authData.username() + " moved " + move);
+        broadcastNotificaton(authData.username() + " moved " + move, connections, ctx);
+    }
+
+    private static String getGameStatus(GameData gameData, ChessGame.TeamColor nextTurn, AuthData authData) {
+        String gameStatus = null;
+        if (gameData.game().isInCheckmate(nextTurn)) {
+            gameData.game().setGameOver(true);
+            gameStatus = "Checkmate! " + authData.username() + " wins!";
+        }
+        else if (gameData.game().isInStalemate(nextTurn)) {
+            gameData.game().setGameOver(true);
+            gameStatus = "Stalemate! Nobody wins!";
+        }
+        else if (gameData.game().isInCheck(nextTurn)) {
+            gameStatus = nextTurn.name() + " is in check!";
+        }
+        return gameStatus;
+    }
+
+    private static void broadcastNotificaton(String authData, List<WebSocketConnection> connections, WsMessageContext ctx) throws IOException {
+        NotificationMessage moveMessage = new NotificationMessage(authData);
         String moveJson = new Gson().toJson(moveMessage);
 
         for (WebSocketConnection connection : connections) {

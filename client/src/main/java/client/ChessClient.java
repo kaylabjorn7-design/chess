@@ -278,14 +278,6 @@ public class ChessClient implements ServerMessageObserver {
         System.out.println("Observing " + selectedGame.gameName() + "!");
     }
 
-    private void createBoard(String perspectiveColor) {
-        ChessGame.TeamColor color = ChessGame.TeamColor.valueOf(perspectiveColor.toUpperCase());
-        ChessBoard board = new ChessBoard();
-        board.resetBoard();
-        renderer.drawBoard(board, color);
-        System.out.println();
-    }
-
     private GameSummary selectGame() {
         listGames();
         if (gameList.isEmpty()) {
@@ -461,8 +453,6 @@ public class ChessClient implements ServerMessageObserver {
             System.out.println("Unable to leave the game. Please try again");
             return;
         }
-        //confirm server processed request
-        //close websocket connection
         currentGameID = null;
         observing = false;
         board = null;
