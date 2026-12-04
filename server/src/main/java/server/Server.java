@@ -60,7 +60,7 @@ public class Server {
         javalin.put("/game", gamesHandler::handleJoinGame);
 
         //WebSocket gameplay
-        WebSocketHandler webSocketHandler = new WebSocketHandler();
+        WebSocketHandler webSocketHandler = new WebSocketHandler(sqlAuthDAO, sqlGameDAO);
         javalin.ws("/ws", ws -> {
             ws.onConnect(webSocketHandler::onConnect);
             ws.onMessage(webSocketHandler::onMessage);
